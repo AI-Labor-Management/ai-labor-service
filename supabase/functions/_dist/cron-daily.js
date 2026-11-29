@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 마세요. 원본: supabase/functions/cron-daily/handler.ts (npm run build:functions)
-// sha256:675547c76359
+// sha256:31680c3a27ac
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -7830,6 +7830,44 @@ async function lastLawWatchAt(db) {
   return data?.[0]?.ran_at ? Date.parse(data[0].ran_at) : 0;
 }
 
+// supabase/functions/_shared/shopnews-core.ts
+var SHOP_NEWS_ALERT_KEY = "shop_news_alerted_on";
+var DAY_MS2 = 864e5;
+function shopNewsAlertText(pendingCreatedAt, lastAlertOn, today, nowMs) {
+  if (!pendingCreatedAt.length || lastAlertOn === today) return null;
+  const fresh = pendingCreatedAt.filter((t) => nowMs - Date.parse(t) < DAY_MS2).length;
+  const n = pendingCreatedAt.length;
+  return `[사람샘각] 확인을 기다리는 동네 가게 소식 ${n}건${fresh && fresh < n ? ` (새로 ${fresh}건)` : ""} — 관리자 화면 ‘서비스 현황’에서 승인 · 반려해 주세요`;
+}
+var alertedOn = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+
+// supabase/functions/_shared/shopnews.ts
+async function alertPendingShopNews(db, today) {
+  const { data: rows, error } = await db.from("shop_news").select("created_at").eq("status", "pending");
+  if (error) throw error;
+  const pending = (rows ?? []).map((r) => r.created_at);
+  if (!pending.length) return { pending: 0, notified: 0, skipped: null };
+  const { data: mark } = await db.from("app_settings").select("value").eq("key", SHOP_NEWS_ALERT_KEY).maybeSingle();
+  const text = shopNewsAlertText(pending, alertedOn(mark?.value), today, Date.now());
+  if (!text) return { pending: pending.length, notified: 0, skipped: "오늘 이미 알림" };
+  const sw = await db.from("app_settings").select("value").eq("key", "kakao_enabled").maybeSingle();
+  if (sw.data?.value !== true || !kakaoConfigured() || today < KAKAO_POLICY_FROM) return { pending: pending.length, notified: 0, skipped: "카카오 발송 꺼짐" };
+  const { data: admins } = await db.from("admins").select("user_id");
+  const ids = (admins ?? []).map((a) => a.user_id);
+  const { data: linked } = ids.length ? await db.from("kakao_links").select("user_id").in("user_id", ids) : { data: [] };
+  let notified = 0;
+  for (const l of linked ?? []) {
+    try {
+      await sendMemo(db, l.user_id, text, "/admin");
+      notified++;
+    } catch (e) {
+      if (e instanceof KakaoError && e.code === "TOKEN_EXPIRED") await recordResult(db, l.user_id, today, e);
+    }
+  }
+  if (notified) await db.from("app_settings").upsert({ key: SHOP_NEWS_ALERT_KEY, value: today, note: "동네 가게 소식 관리자 알림을 마지막으로 보낸 날 (cron-daily)", updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+  return { pending: pending.length, notified, skipped: notified ? null : "카카오톡을 연결한 관리자 없음 또는 발송 실패" };
+}
+
 // supabase/functions/cron-daily/handler.ts
 async function handler(req) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
@@ -7944,7 +7982,13 @@ async function handler(req) {
         lawWatch = { error: String(e instanceof Error ? e.message : e).slice(0, 300) };
       }
     }
-    return json(req, { ok: true, date: today, workplaces: summary.length, summary, kakao: { on: kakaoOn, linked: linked.size, refreshed: kakaoRefreshed }, events: { regions: eventRegions.size, errors: eventErrors }, holidaySync, retention, lawWatch });
+    let shopNews = null;
+    try {
+      shopNews = await alertPendingShopNews(db, today);
+    } catch (e) {
+      shopNews = { error: String(e instanceof Error ? e.message : e).slice(0, 300) };
+    }
+    return json(req, { ok: true, date: today, workplaces: summary.length, summary, kakao: { on: kakaoOn, linked: linked.size, refreshed: kakaoRefreshed }, events: { regions: eventRegions.size, errors: eventErrors }, holidaySync, retention, lawWatch, shopNews });
   } catch (e) {
     return handleError(req, e);
   }

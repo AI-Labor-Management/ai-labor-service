@@ -1600,6 +1600,59 @@ export type Database = {
           },
         ]
       }
+      shop_news: {
+        Row: {
+          body: string
+          created_at: string
+          dongbaek: boolean
+          ends_on: string
+          id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          shop_name: string
+          starts_on: string
+          status: string
+          workplace_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          dongbaek?: boolean
+          ends_on: string
+          id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shop_name: string
+          starts_on: string
+          status?: string
+          workplace_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dongbaek?: boolean
+          ends_on?: string
+          id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          shop_name?: string
+          starts_on?: string
+          status?: string
+          workplace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_news_workplace_id_fkey"
+            columns: ["workplace_id"]
+            isOneToOne: false
+            referencedRelation: "workplaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shift_overrides: {
         Row: {
           break_min: number
