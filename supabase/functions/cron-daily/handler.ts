@@ -3,6 +3,7 @@
 // 동네 행사(2026-11-15~, 운영자 결정으로 11-22 예정을 앞당김): 행사 알림을 켠 사업장은 그 지역 축제·행사 중 3일 뒤 · 내일 시작하는 것을 같은 알림에 더한다 (_shared/eventalerts*.ts).
 // 채널: 앱 안 알림은 늘 쌓는다. 카카오톡(나에게 보내기)은 키(KAKAO_REST_KEY·KAKAO_CLIENT_SECRET)가 있고
 //       사장님이 연결했을 때만 같은 내용을 한 번 보낸다 (_shared/kakao.ts). 아니면 발송 기록에 'not-connected'.
+// 동네 가게 소식(2026-11-30~): 관리자 확인을 기다리는 소식이 있으면 하루 한 번 카카오톡을 연결한 관리자에게 알린다 (_shared/shopnews*.ts).
 import { engine as E } from '../_shared/engine.ts';
 import { kstToday, loadWorkplace, must, serviceClient } from '../_shared/db.ts';
 import { corsHeaders, handleError, HttpError, json } from '../_shared/http.ts';
@@ -11,6 +12,7 @@ import { dataGoKrConfigured, ensureHolidays, syncHolidays, tourEvents } from '..
 import { allEventRegions } from '../_shared/eventalerts.ts';
 import { EVENT_ALERT_POLICY_FROM, eventAlertKey, eventAlertText, pickEventAlerts } from '../_shared/eventalerts-core.ts';
 import { lastLawWatchAt, lawApiConfigured, runLawWatch } from '../_shared/lawapi.ts';
+import { alertPendingShopNews } from '../_shared/shopnews.ts';
 
 export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
@@ -134,7 +136,14 @@ export async function handler(req: Request): Promise<Response> {
         lawWatch = { error: String(e instanceof Error ? e.message : e).slice(0, 300) };
       }
     }
-    return json(req, { ok: true, date: today, workplaces: summary.length, summary, kakao: { on: kakaoOn, linked: linked.size, refreshed: kakaoRefreshed }, events: { regions: eventRegions.size, errors: eventErrors }, holidaySync, retention, lawWatch });
+    // 동네 가게 소식: 확인을 기다리는 소식이 있으면 하루 한 번 관리자에게 카카오톡 (실패해도 다른 일은 끝난 뒤라 영향 없음)
+    let shopNews: unknown = null;
+    try {
+      shopNews = await alertPendingShopNews(db, today);
+    } catch (e) {
+      shopNews = { error: String(e instanceof Error ? e.message : e).slice(0, 300) };
+    }
+    return json(req, { ok: true, date: today, workplaces: summary.length, summary, kakao: { on: kakaoOn, linked: linked.size, refreshed: kakaoRefreshed }, events: { regions: eventRegions.size, errors: eventErrors }, holidaySync, retention, lawWatch, shopNews });
   } catch (e) {
     return handleError(req, e);
   }
