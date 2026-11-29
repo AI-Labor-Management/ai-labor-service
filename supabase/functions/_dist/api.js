@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 마세요. 원본: supabase/functions/api/handler.ts (npm run build:functions)
-// sha256:74cda5cf1726
+// sha256:6cb9ef553afc
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -6937,6 +6937,18 @@ function latestLines(lines, payrollId) {
   }
   return [...byEmp.values()].map((l) => l.line);
 }
+function areaOf(w) {
+  if (!w.area_sido) return null;
+  return { sido: w.area_sido, sidoName: w.area_sido_name, sigungu: w.area_sigungu, sigunguName: w.area_sigungu ? w.area_sigungu_name : null };
+}
+function areaColumns(a) {
+  return {
+    area_sido: a?.sido ?? null,
+    area_sido_name: a?.sidoName ?? "",
+    area_sigungu: a ? a.sigungu : null,
+    area_sigungu_name: a?.sigungu ? a.sigunguName ?? "" : ""
+  };
+}
 function rowsToState(r) {
   const w = r.workplace;
   const monthOfPayroll = new Map(r.payroll_months.map((p) => [p.id, p.month]));
@@ -7021,7 +7033,8 @@ function rowsToState(r) {
       defaultInsuranceMethod: w.default_insurance_method,
       hourlyLeaveAllowed: w.hourly_leave_allowed,
       firmInsuranceShareConsent: w.firm_insurance_share_consent,
-      createdAt: w.created_at
+      createdAt: w.created_at,
+      area: areaOf(w)
     },
     employees,
     conditions,
@@ -7214,6 +7227,7 @@ function stateToInsertPlan(s, ownerId, newId) {
       default_insurance_method: wp.defaultInsuranceMethod,
       hourly_leave_allowed: wp.hourlyLeaveAllowed,
       firm_insurance_share_consent: wp.firmInsuranceShareConsent,
+      ...areaColumns(wp.area ?? null),
       base_date_override: s.settings.baseDateOverride,
       kakao_banner_dismissed: s.settings.kakaoBannerDismissed,
       seq: s.seq

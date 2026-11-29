@@ -1902,6 +1902,10 @@ export type Database = {
       workplaces: {
         Row: {
           address: string
+          area_sido: string | null
+          area_sido_name: string
+          area_sigungu: string | null
+          area_sigungu_name: string
           base_date_override: string | null
           created_at: string
           default_insurance_method: string | null
@@ -1925,6 +1929,10 @@ export type Database = {
         }
         Insert: {
           address?: string
+          area_sido?: string | null
+          area_sido_name?: string
+          area_sigungu?: string | null
+          area_sigungu_name?: string
           base_date_override?: string | null
           created_at?: string
           default_insurance_method?: string | null
@@ -1948,6 +1956,10 @@ export type Database = {
         }
         Update: {
           address?: string
+          area_sido?: string | null
+          area_sido_name?: string
+          area_sigungu?: string | null
+          area_sigungu_name?: string
           base_date_override?: string | null
           created_at?: string
           default_insurance_method?: string | null

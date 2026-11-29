@@ -31,6 +31,16 @@ export interface Workplace {
   hourlyLeaveAllowed: boolean; // 사업장에서 시간 단위 연차를 쓰는 경우
   firmInsuranceShareConsent: boolean; // 맡김 건을 노무법인 화면에 공유하는 동의
   createdAt: ISODateTime;
+  /** 사업장 동네 (선택, 2026-11-30). 사장님이 켜면 직원 임금명세서 아래 '이번 달 우리 동네'가 이 지역 행사를 보여 준다. 없으면 넣지 않음 */
+  area?: WorkplaceArea | null;
+}
+
+/** 시·도 · 시·군·구 (한국관광공사 법정동 코드). 시·군·구가 null이면 시·도 전체 */
+export interface WorkplaceArea {
+  sido: string;
+  sidoName: string;
+  sigungu: string | null;
+  sigunguName: string | null;
 }
 
 export interface DaySchedule {

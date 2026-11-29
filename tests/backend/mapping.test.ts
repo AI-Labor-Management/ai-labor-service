@@ -7,7 +7,7 @@ import { computeDeadlines } from '../../src/domain/deadlines';
 import { computeChecklist } from '../../src/domain/checklist';
 import { draftLines, payrollLines } from '../../src/domain/payroll';
 import { evaluateRisk } from '../../src/domain/risk';
-import { INSERT_ORDER, WORKPLACE_TABLES, remapKey, rowsToState, stateToInsertPlan, type WorkplaceRows } from '../../supabase/functions/_shared/mapping.ts';
+import { INSERT_ORDER, WORKPLACE_TABLES, areaColumns, areaOf, remapKey, rowsToState, stateToInsertPlan, type WorkplaceRows } from '../../supabase/functions/_shared/mapping.ts';
 import type { AppState } from '../../src/domain/types';
 
 const BASE = '2026-11-05';
@@ -117,5 +117,27 @@ describe('DB 매핑 왕복', () => {
     const plan = stateToInsertPlan(seed, randomUUID(), () => randomUUID());
     expect(plan.rows.employees!.every((e) => e.account_status === 'none')).toBe(true);
     expect(plan.workplace.address).toBe(seed.workplace!.address);
+  });
+});
+
+describe('사업장 동네 (마이그레이션 23)', () => {
+  it('동네를 넣지 않은 사업장은 네 칸이 비고, 다시 읽으면 null', () => {
+    const seed = createSeed(BASE);
+    const plan = stateToInsertPlan(seed, randomUUID(), () => randomUUID());
+    expect([plan.workplace.area_sido, plan.workplace.area_sido_name, plan.workplace.area_sigungu, plan.workplace.area_sigungu_name]).toEqual([null, '', null, '']);
+    expect(rowsToState(simulateDb(plan)).workplace!.area).toBeNull();
+  });
+
+  it('시·도 · 시·군·구를 저장하고 그대로 읽는다', () => {
+    const seed = createSeed(BASE);
+    seed.workplace!.area = { sido: '26', sidoName: '부산광역시', sigungu: '500', sigunguName: '수영구' };
+    const back = rowsToState(simulateDb(stateToInsertPlan(seed, randomUUID(), () => randomUUID())));
+    expect(back.workplace!.area).toEqual({ sido: '26', sidoName: '부산광역시', sigungu: '500', sigunguName: '수영구' });
+  });
+
+  it('시·도 전체(시·군·구 없음)는 시·군·구 이름도 비운다', () => {
+    expect(areaColumns({ sido: '26', sidoName: '부산광역시', sigungu: null, sigunguName: null })).toEqual({ area_sido: '26', area_sido_name: '부산광역시', area_sigungu: null, area_sigungu_name: '' });
+    expect(areaOf({ area_sido: '26', area_sido_name: '부산광역시', area_sigungu: null, area_sigungu_name: '' })).toEqual({ sido: '26', sidoName: '부산광역시', sigungu: null, sigunguName: null });
+    expect(areaOf({ area_sido: null, area_sido_name: '', area_sigungu: null, area_sigungu_name: '' })).toBeNull();
   });
 });
