@@ -12,6 +12,7 @@ import type {
   PayrollLine,
   PayrollMonth,
   WorkCondition,
+  WorkplaceArea,
 } from './domain-types.ts';
 
 type Tables = Database['public']['Tables'];
@@ -68,6 +69,22 @@ function latestLines(lines: Row<'payroll_lines'>[], payrollId: string): PayrollL
     if (!prev || l.revision > prev.revision) byEmp.set(l.employee_id, l);
   }
   return [...byEmp.values()].map((l) => l.line as unknown as PayrollLine);
+}
+
+/** 사업장 동네 열 → 상태. 시·도가 없으면 동네를 넣지 않은 것 */
+export function areaOf(w: Pick<Row<'workplaces'>, 'area_sido' | 'area_sido_name' | 'area_sigungu' | 'area_sigungu_name'>): WorkplaceArea | null {
+  if (!w.area_sido) return null;
+  return { sido: w.area_sido, sidoName: w.area_sido_name, sigungu: w.area_sigungu, sigunguName: w.area_sigungu ? w.area_sigungu_name : null };
+}
+
+/** 상태 → 사업장 동네 열. null이면 네 칸 모두 비운다 */
+export function areaColumns(a: WorkplaceArea | null) {
+  return {
+    area_sido: a?.sido ?? null,
+    area_sido_name: a?.sidoName ?? '',
+    area_sigungu: a ? a.sigungu : null,
+    area_sigungu_name: a?.sigungu ? (a.sigunguName ?? '') : '',
+  };
 }
 
 export function rowsToState(r: WorkplaceRows): AppState {
@@ -166,6 +183,7 @@ export function rowsToState(r: WorkplaceRows): AppState {
       hourlyLeaveAllowed: w.hourly_leave_allowed,
       firmInsuranceShareConsent: w.firm_insurance_share_consent,
       createdAt: w.created_at,
+      area: areaOf(w),
     },
     employees,
     conditions,
@@ -375,6 +393,7 @@ export function stateToInsertPlan(s: AppState, ownerId: string, newId: () => str
       default_insurance_method: wp.defaultInsuranceMethod,
       hourly_leave_allowed: wp.hourlyLeaveAllowed,
       firm_insurance_share_consent: wp.firmInsuranceShareConsent,
+      ...areaColumns(wp.area ?? null),
       base_date_override: s.settings.baseDateOverride,
       kakao_banner_dismissed: s.settings.kakaoBannerDismissed,
       seq: s.seq,

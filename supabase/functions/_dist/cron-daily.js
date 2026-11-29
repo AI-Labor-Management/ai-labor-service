@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 마세요. 원본: supabase/functions/cron-daily/handler.ts (npm run build:functions)
-// sha256:b15591f1cb32
+// sha256:675547c76359
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -6937,6 +6937,10 @@ function latestLines(lines, payrollId) {
   }
   return [...byEmp.values()].map((l) => l.line);
 }
+function areaOf(w) {
+  if (!w.area_sido) return null;
+  return { sido: w.area_sido, sidoName: w.area_sido_name, sigungu: w.area_sigungu, sigunguName: w.area_sigungu ? w.area_sigungu_name : null };
+}
 function rowsToState(r) {
   const w = r.workplace;
   const monthOfPayroll = new Map(r.payroll_months.map((p) => [p.id, p.month]));
@@ -7021,7 +7025,8 @@ function rowsToState(r) {
       defaultInsuranceMethod: w.default_insurance_method,
       hourlyLeaveAllowed: w.hourly_leave_allowed,
       firmInsuranceShareConsent: w.firm_insurance_share_consent,
-      createdAt: w.created_at
+      createdAt: w.created_at,
+      area: areaOf(w)
     },
     employees,
     conditions,
