@@ -1,7 +1,9 @@
 // AI 노무 상담 — Google Gemini 무료 등급 (기본 제공사)
-//  · 모델: 무료 안정판 중 가장 좋은 gemini-3.6-flash → 실패(시간 초과·429·5xx)하면 gemini-3.5-flash-lite로 한 번 더.
-//    2026-11-08 실측(근거 자료 전체): 3.6 Flash 2.7초, 3.5 Flash-Lite 2.0초, 3.8 Flash('New')는 무료 등급에서 40초 넘게 응답 없음.
-//    함수 비밀 값 GEMINI_MODEL로 첫 모델을 바꿀 수 있다.
+//  · 모델: gemini-3.8-flash → 실패(시간 초과·429·5xx)하면 gemini-3.5-flash-lite로 한 번 더.
+//    2026-12-06 운영자 결정으로 3.6 Flash → 3.8 Flash. 공식 가격표(같은 날 확인): 무료 등급은 둘 다 0원, 유료는 둘 다 같은 값이고
+//    2027-01-01부터 똑같이 두 배(입력 100만 토큰 $0.75 → $1.50) — 값 차이는 없고 3.8이 더 똑똑한 모델.
+//    2026-11-08 실측에서는 3.8 Flash('New')가 무료 등급에서 40초 넘게 응답하지 않았다 → 바꾼 뒤 health?check=ai-answer로 다시 잼(model · ms).
+//    함수 비밀 값 GEMINI_MODEL로 첫 모델을 바꿀 수 있다 (되돌릴 때: gemini-3.6-flash).
 //  · 키: 함수 비밀 값 GEMINI_API_KEY (Google AI Studio에서 무료 발급, 카드 없음). 없으면 이 경로는 꺼짐.
 //  · 무료 등급은 Google 검색 근거를 쓸 수 없어 앱의 검증된 규칙·FAQ만 자료로 넘긴다 (ai-ground.ts).
 //  · 무료 등급의 입력·출력은 Google이 서비스 개선에 쓸 수 있다 → 처리방침에 적고, 개인정보 형식은 서버가 먼저 거절한다.
@@ -10,7 +12,7 @@ import { HttpError } from '../_shared/http.ts';
 import type { AiAnswer } from './ai-answer.ts';
 import { ANSWER_SCHEMA, corpusText, type Doc, toGroundedAnswer } from './ai-ground.ts';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 /** 처리방침 변경(AI 제공사 Google 추가) 시행일 — 이날부터 Gemini로 답한다.
  *  2026-11-08에 알리고 11-15 시행 예정이었으나, 가입자가 운영자뿐이라 운영자 결정으로 2026-11-10 바로 시행 */
@@ -27,9 +29,13 @@ const LAST_TRY_PAUSE_MS = 2_000;
  *  2026-11-11 실측: 무료 등급 3.6 Flash는 하루 한도가 작아 30번쯤 뒤 계속 429, 3.5 Flash-Lite는 답하되 가끔 503 */
 const PRIMARY_REST_MS = 600_000;
 let primaryRestUntil = 0;
+/** 마지막으로 답한 모델 — 운영 점검(health?check=ai-answer)에서 첫 모델이 답했는지 대체 모델이 답했는지 보려고 */
+let lastAnsweredBy = '';
+export const lastGeminiAnswerModel = () => lastAnsweredBy;
 /** 테스트용 — 모듈에 남은 '첫 모델 쉬는 중' 상태를 지운다 */
 export function resetGeminiState() {
   primaryRestUntil = 0;
+  lastAnsweredBy = '';
 }
 
 export function geminiConfigured(): boolean {
@@ -186,7 +192,10 @@ export async function askGemini(question: string, context: { industry: string; s
       continue;
     }
     const answer = readAnswer(tries[i], res.json, docs, checkedAt);
-    if (answer) return answer;
+    if (answer) {
+      lastAnsweredBy = tries[i];
+      return answer;
+    }
   }
   throw lastError;
 }

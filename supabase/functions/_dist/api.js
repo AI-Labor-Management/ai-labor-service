@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 마세요. 원본: supabase/functions/api/handler.ts (npm run build:functions)
-// sha256:6cb9ef553afc
+// sha256:99823997f036
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -7777,7 +7777,7 @@ function toGroundedAnswer(raw, docs, checkedAt) {
 }
 
 // supabase/functions/api/gemini.ts
-var DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
+var DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 var FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite";
 var GEMINI_POLICY_FROM = "2026-11-10";
 var ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -7788,6 +7788,8 @@ var LAST_TRY_IF_UNDER_MS = 4e4;
 var LAST_TRY_PAUSE_MS = 2e3;
 var PRIMARY_REST_MS = 6e5;
 var primaryRestUntil = 0;
+var lastAnsweredBy = "";
+var lastGeminiAnswerModel = () => lastAnsweredBy;
 function geminiConfigured() {
   return !!Deno.env.get("GEMINI_API_KEY");
 }
@@ -7917,7 +7919,10 @@ async function askGemini(question, context, checkedAt, docs) {
       continue;
     }
     const answer = readAnswer(tries[i], res.json, docs, checkedAt);
-    if (answer) return answer;
+    if (answer) {
+      lastAnsweredBy = tries[i];
+      return answer;
+    }
   }
   throw lastError;
 }
@@ -9143,7 +9148,7 @@ async function aiSelfTestAnswer(today) {
   const started = Date.now();
   try {
     const a = await askGemini(SELF_TEST_QUESTION, { industry: "음식점·카페", scale: "1~4명" }, today, aiCorpus(today));
-    const result = { ok: true, ms: Date.now() - started, question: SELF_TEST_QUESTION, status: a.status, text: a.text, citations: a.citations };
+    const result = { ok: true, ms: Date.now() - started, model: lastGeminiAnswerModel(), question: SELF_TEST_QUESTION, status: a.status, text: a.text, citations: a.citations };
     selfTestCache = { at: Date.now(), result };
     return result;
   } catch (e) {
