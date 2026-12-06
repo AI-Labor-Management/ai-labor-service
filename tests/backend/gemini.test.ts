@@ -39,8 +39,8 @@ const ask = async () => {
 };
 
 describe('Gemini 다시 시도', () => {
-  it('기본 첫 모델은 gemini-3.8-flash (2026-12-06 운영자 결정, 대체는 3.5 Flash-Lite 그대로)', () => {
-    expect(DEFAULT_GEMINI_MODEL).toBe('gemini-3.8-flash');
+  it('기본 첫 모델은 gemini-3.6-flash (2026-12-06 3.8을 써 봤으나 45초 시간 초과로 되돌림, 대체는 3.5 Flash-Lite)', () => {
+    expect(DEFAULT_GEMINI_MODEL).toBe('gemini-3.6-flash');
   });
 
   it('첫 모델이 성공하면 한 번만 묻는다', async () => {

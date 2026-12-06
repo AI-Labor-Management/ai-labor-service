@@ -1,9 +1,10 @@
 // AI 노무 상담 — Google Gemini 무료 등급 (기본 제공사)
-//  · 모델: gemini-3.8-flash → 실패(시간 초과·429·5xx)하면 gemini-3.5-flash-lite로 한 번 더.
-//    2026-12-06 운영자 결정으로 3.6 Flash → 3.8 Flash. 공식 가격표(같은 날 확인): 무료 등급은 둘 다 0원, 유료는 둘 다 같은 값이고
-//    2027-01-01부터 똑같이 두 배(입력 100만 토큰 $0.75 → $1.50) — 값 차이는 없고 3.8이 더 똑똑한 모델.
-//    2026-11-08 실측에서는 3.8 Flash('New')가 무료 등급에서 40초 넘게 응답하지 않았다 → 바꾼 뒤 health?check=ai-answer로 다시 잼(model · ms).
-//    함수 비밀 값 GEMINI_MODEL로 첫 모델을 바꿀 수 있다 (되돌릴 때: gemini-3.6-flash).
+//  · 모델: gemini-3.6-flash → 실패(시간 초과·429·5xx)하면 gemini-3.5-flash-lite로 한 번 더.
+//    2026-12-06 운영자 결정으로 3.8 Flash로 바꿔 봤으나(api v43) health?check=ai-answer에서 3.8이 45초 시간 초과 →
+//    대체 모델이 답함. 정한 기준(40초 넘으면 되돌림)대로 같은 날 3.6으로 되돌림. 값은 둘이 같다(무료 0원, 유료 같은 값,
+//    2027-01-01부터 똑같이 두 배). 2026-11-08에도 3.8은 40초 넘게 응답하지 않았고, 3.6은 같은 점검에 3.5초.
+//    단 12-06 같은 시간에 3.6도 한 번 45초 시간 초과 — 무료 등급 Flash가 느린 때가 있다.
+//    함수 비밀 값 GEMINI_MODEL로 첫 모델을 바꿀 수 있다. 점검의 aiSelfTest.model이 실제로 답한 모델.
 //  · 키: 함수 비밀 값 GEMINI_API_KEY (Google AI Studio에서 무료 발급, 카드 없음). 없으면 이 경로는 꺼짐.
 //  · 무료 등급은 Google 검색 근거를 쓸 수 없어 앱의 검증된 규칙·FAQ만 자료로 넘긴다 (ai-ground.ts).
 //  · 무료 등급의 입력·출력은 Google이 서비스 개선에 쓸 수 있다 → 처리방침에 적고, 개인정보 형식은 서버가 먼저 거절한다.
@@ -12,7 +13,7 @@ import { HttpError } from '../_shared/http.ts';
 import type { AiAnswer } from './ai-answer.ts';
 import { ANSWER_SCHEMA, corpusText, type Doc, toGroundedAnswer } from './ai-ground.ts';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
 const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 /** 처리방침 변경(AI 제공사 Google 추가) 시행일 — 이날부터 Gemini로 답한다.
  *  2026-11-08에 알리고 11-15 시행 예정이었으나, 가입자가 운영자뿐이라 운영자 결정으로 2026-11-10 바로 시행 */
