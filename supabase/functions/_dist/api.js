@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 마세요. 원본: supabase/functions/api/handler.ts (npm run build:functions)
-// sha256:382123df8dec
+// sha256:047d450799bb
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -7781,7 +7781,7 @@ var DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 var FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite";
 var GEMINI_POLICY_FROM = "2026-11-10";
 var ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
-var PRIMARY_TIMEOUT_MS = 45e3;
+var PRIMARY_TIMEOUT_MS = 15e3;
 var FALLBACK_TIMEOUT_MS = 3e4;
 var TOTAL_BUDGET_MS = 95e3;
 var LAST_TRY_IF_UNDER_MS = 4e4;

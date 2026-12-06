@@ -4,7 +4,7 @@ import rulesFile from '../../src/data/rules.json';
 import { FAQS } from '../../src/data/faq';
 import { resolveRule } from '../../src/domain/rules';
 import { buildCorpus } from '../../supabase/functions/api/ai-ground';
-import { askGemini, DEFAULT_GEMINI_MODEL, lastGeminiAnswerModel, resetGeminiState } from '../../supabase/functions/api/gemini';
+import { askGemini, DEFAULT_GEMINI_MODEL, lastGeminiAnswerModel, PRIMARY_TIMEOUT_MS, resetGeminiState } from '../../supabase/functions/api/gemini';
 
 const TODAY = '2026-11-15';
 const docs = buildCorpus(rulesFile.rules, (id) => resolveRule(id, TODAY), FAQS);
@@ -57,6 +57,19 @@ describe('Gemini 다시 시도', () => {
     expect(a.text).toBe('주 15시간 이상이면 줘요.');
     expect(calledModels()).toEqual([DEFAULT_GEMINI_MODEL, 'gemini-3.5-flash-lite']);
     expect(lastGeminiAnswerModel()).toBe('gemini-3.5-flash-lite');
+  });
+
+  it('첫 모델은 15초만 기다리고(2026-12-07, 원래 45초) 넘으면 대체 모델(30초)로 묻는다', async () => {
+    const timeouts = vi.spyOn(AbortSignal, 'timeout');
+    fetchMock.mockRejectedValueOnce(new DOMException('slow', 'TimeoutError')).mockResolvedValueOnce(ok(GOOD));
+    const a = await ask();
+    expect(a.status).toBe('answer');
+    expect(PRIMARY_TIMEOUT_MS).toBe(15_000);
+    expect(timeouts.mock.calls.map((c) => c[0])).toEqual([15_000, 30_000]);
+    expect(calledModels()).toEqual([DEFAULT_GEMINI_MODEL, 'gemini-3.5-flash-lite']);
+    expect(lastGeminiAnswerModel()).toBe('gemini-3.5-flash-lite');
+    const logged = (console.warn as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0])).join('\n');
+    expect(logged).toContain(`${DEFAULT_GEMINI_MODEL} 실패: 시간 초과 15000ms`);
   });
 
   it('400 같은 다른 오류도 대체 모델로 넘기고, 둘 다 빨리 실패하면 첫 모델로 한 번 더 묻는다', async () => {
