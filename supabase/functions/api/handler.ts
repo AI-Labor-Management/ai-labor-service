@@ -9,7 +9,7 @@ import { type Db, kstNowHHMM, kstToday, loadWorkplace, must, ownerWorkplace, pus
 import { bad, conflict, corsHeaders, forbidden, handleError, HttpError, int, json, notFound, oneOf, readJson, str, subPath, text, uuid } from '../_shared/http.ts';
 
 import { AI_DAILY_LIMIT, aiConfigured, aiProvider, askClaude } from './ai.ts';
-import { askGemini, checkGemini, GEMINI_POLICY_FROM } from './gemini.ts';
+import { askGemini, checkGemini, GEMINI_POLICY_FROM, lastGeminiAnswerModel } from './gemini.ts';
 import { buildCorpus } from './ai-ground.ts';
 import * as K from '../_shared/kakao.ts';
 import { checkDataGoKr, ensureHolidays } from '../_shared/datagokr.ts';
@@ -453,7 +453,8 @@ async function aiSelfTestAnswer(today: string) {
   const started = Date.now();
   try {
     const a = await askGemini(SELF_TEST_QUESTION, { industry: '음식점·카페', scale: '1~4명' }, today, aiCorpus(today));
-    const result = { ok: true, ms: Date.now() - started, question: SELF_TEST_QUESTION, status: a.status, text: a.text, citations: a.citations };
+    // model: 실제로 답한 모델 (첫 모델이 늦거나 막혀 대체 모델이 답했는지 보려고)
+    const result = { ok: true, ms: Date.now() - started, model: lastGeminiAnswerModel(), question: SELF_TEST_QUESTION, status: a.status, text: a.text, citations: a.citations };
     selfTestCache = { at: Date.now(), result };
     return result;
   } catch (e) {

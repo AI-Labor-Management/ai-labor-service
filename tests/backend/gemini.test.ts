@@ -4,7 +4,7 @@ import rulesFile from '../../src/data/rules.json';
 import { FAQS } from '../../src/data/faq';
 import { resolveRule } from '../../src/domain/rules';
 import { buildCorpus } from '../../supabase/functions/api/ai-ground';
-import { askGemini, DEFAULT_GEMINI_MODEL, resetGeminiState } from '../../supabase/functions/api/gemini';
+import { askGemini, DEFAULT_GEMINI_MODEL, lastGeminiAnswerModel, resetGeminiState } from '../../supabase/functions/api/gemini';
 
 const TODAY = '2026-11-15';
 const docs = buildCorpus(rulesFile.rules, (id) => resolveRule(id, TODAY), FAQS);
@@ -39,18 +39,24 @@ const ask = async () => {
 };
 
 describe('Gemini 다시 시도', () => {
+  it('기본 첫 모델은 gemini-3.8-flash (2026-12-06 운영자 결정, 대체는 3.5 Flash-Lite 그대로)', () => {
+    expect(DEFAULT_GEMINI_MODEL).toBe('gemini-3.8-flash');
+  });
+
   it('첫 모델이 성공하면 한 번만 묻는다', async () => {
     fetchMock.mockResolvedValueOnce(ok(GOOD));
     const a = await ask();
     expect(a.status).toBe('answer');
     expect(calledModels()).toEqual([DEFAULT_GEMINI_MODEL]);
+    expect(lastGeminiAnswerModel()).toBe(DEFAULT_GEMINI_MODEL);
   });
 
-  it('첫 모델이 붐비면(503) 대체 모델로 답한다', async () => {
+  it('첫 모델이 붐비면(503) 대체 모델로 답한다 — 점검에는 대체 모델이 답했다고 남는다', async () => {
     fetchMock.mockResolvedValueOnce(fail(503, 'UNAVAILABLE')).mockResolvedValueOnce(ok(GOOD));
     const a = await ask();
     expect(a.text).toBe('주 15시간 이상이면 줘요.');
     expect(calledModels()).toEqual([DEFAULT_GEMINI_MODEL, 'gemini-3.5-flash-lite']);
+    expect(lastGeminiAnswerModel()).toBe('gemini-3.5-flash-lite');
   });
 
   it('400 같은 다른 오류도 대체 모델로 넘기고, 둘 다 빨리 실패하면 첫 모델로 한 번 더 묻는다', async () => {
