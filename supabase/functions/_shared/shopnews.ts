@@ -31,6 +31,7 @@ export async function alertPendingShopNews(db: Db, today: string): Promise<ShopN
     try {
       await K.sendMemo(db, l.user_id, text, '/admin');
       notified++;
+      await K.recordAdminSend(db, l.user_id, 'shopNews', today);
     } catch (e) {
       if (e instanceof K.KakaoError && e.code === 'TOKEN_EXPIRED') await K.recordResult(db, l.user_id, today, e);
     }

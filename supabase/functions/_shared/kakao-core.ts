@@ -64,3 +64,24 @@ export function memoTemplate(text: string, siteUrl: string, path: string) {
 
 /** 토큰 오류 구분: invalid_grant(만료·철회)는 다시 연결해야 한다 */
 export const tokenErrorCode = (error: string | undefined): 'TOKEN_EXPIRED' | 'TOKEN_FAILED' => (error === 'invalid_grant' ? 'TOKEN_EXPIRED' : 'TOKEN_FAILED');
+
+/** 관리자 카카오톡 알림 종류 — 법령 변경 확인(lawapi.ts) · 동네 가게 소식 확인 대기(shopnews.ts) */
+export type AdminKakaoKind = 'lawWatch' | 'shopNews';
+/** admin_kakao_log에 한 줄 넣을 수 있는 최소 모양 (Supabase 클라이언트 · 시험용 가짜 모두) */
+export interface AdminKakaoLogDb {
+  from(table: 'admin_kakao_log'): {
+    insert(row: { user_id: string; kind: AdminKakaoKind; sent_on: string }): PromiseLike<{ error: { message: string } | null }>;
+  };
+}
+/** 관리자에게 보낸 카톡 한 건을 남긴다 (마이그레이션 27, 관리자 집계 '카톡 알림 발송'이 센다).
+ *  카톡은 이미 갔으니 기록이 안 돼도 오류를 던지지 않는다 — 남겼으면 true */
+export async function recordAdminSend(db: AdminKakaoLogDb, userId: string, kind: AdminKakaoKind, on: string): Promise<boolean> {
+  try {
+    const { error } = await db.from('admin_kakao_log').insert({ user_id: userId, kind, sent_on: on });
+    if (!error) return true;
+    console.warn('[kakao] 관리자 카톡 기록 실패', error.message);
+  } catch (e) {
+    console.warn('[kakao] 관리자 카톡 기록 실패', e instanceof Error ? e.message : e);
+  }
+  return false;
+}

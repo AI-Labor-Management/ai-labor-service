@@ -108,6 +108,7 @@ export async function runLawWatch(db: Db, trigger: 'cron' | 'manual'): Promise<L
         try {
           await K.sendMemo(db, l.user_id, alertText(fresh), '/admin');
           notified++;
+          await K.recordAdminSend(db, l.user_id, 'lawWatch', today);
         } catch (e) {
           if (e instanceof K.KakaoError && e.code === 'TOKEN_EXPIRED') await K.recordResult(db, l.user_id, today, e);
         }
