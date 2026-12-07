@@ -144,7 +144,7 @@ Postgres
 | 사장님 | `create_invite(p_employee_id)` → 토큰(원문은 이때만, DB에는 해시) · `revoke_consult(p_id)` · `delete_employee_if_unpaid(p_employee_id)` · `delete_my_workplace()` |
 | 직원 | `accept_invite(p_token)` · `employee_context()` · `ack_conditions(p_condition_id, p_status, p_memo)` · `set_location_consent(p_employee_id, p_consent, p_version)` · `set_my_lang` · `leave_employee_app` · `respond_attendance_edit(p_edit_id, confirmed\|disputed, p_memo)` · `dispute_attendance` · `request_leave(p_employee_id, p_date, p_hours)` · `request_substitution` · `apply_substitution` · `mark_statement_viewed(p_delivery_id)` · `dispute_statement` |
 | 노무법인 | `firm_consult_inbox()`(철회 건은 내용 가림) · `firm_mark_consult_read` · `firm_guest_consults()`(전화번호 복호화) · `firm_delegated_insurance()` · `firm_mark_insurance_done(p_employee_id, p_phase)` |
-| 관리자 | `admin_stats()` (개인 데이터 없이 집계만) |
+| 관리자 | `admin_stats()` (개인 데이터 없이 집계만. `kakaoSent` = 최근 90일 사장님 카톡(가게 · 날짜당 1건) + 관리자 카톡(`admin_kakao_log`, 마이그레이션 27), `kakaoSentAdmin` = 그중 관리자) |
 | 비로그인 | `submit_guest_consult(...)` — 동의 2개 필수, 하루 3회(HMAC(번호\|날짜)), 숨은 칸(봇) 차단 |
 | 서버 전용 | `next_record_no`, `verify_cron_secret`, `run_retention` (service_role만) |
 
