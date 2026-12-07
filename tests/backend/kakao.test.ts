@@ -1,11 +1,12 @@
 // 카카오톡 나에게 보내기 — 순수 로직: state 서명·만료, 돌아갈 주소 제한, 동의 범위, 메시지 템플릿, 토큰 오류 구분
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   KAKAO_POLICY_FROM,
   STATE_TTL_MS,
   hasMessageScope,
   memoTemplate,
   readState,
+  recordAdminSend,
   safeReturn,
   signState,
   tokenErrorCode,
@@ -78,5 +79,40 @@ describe('동의·템플릿·오류', () => {
 
   it('처리방침 변경 시행일은 운영자 결정으로 2026-11-08 바로 시행이다', () => {
     expect(KAKAO_POLICY_FROM).toBe('2026-11-08');
+  });
+});
+
+describe('관리자 카톡 기록 (마이그레이션 27)', () => {
+  const fake = (result: () => Promise<{ error: { message: string } | null }>) => {
+    const rows: unknown[] = [];
+    const tables: string[] = [];
+    return {
+      rows,
+      tables,
+      db: {
+        from(table: 'admin_kakao_log') {
+          tables.push(table);
+          return {
+            insert(row: { user_id: string; kind: 'lawWatch' | 'shopNews'; sent_on: string }) {
+              rows.push(row);
+              return result();
+            },
+          };
+        },
+      },
+    };
+  };
+  it('받은 관리자 · 종류 · 날짜만 남긴다 (글 내용 없음)', async () => {
+    const f = fake(async () => ({ error: null }));
+    expect(await recordAdminSend(f.db, 'admin-1', 'shopNews', '2026-12-07')).toBe(true);
+    expect(f.tables).toEqual(['admin_kakao_log']);
+    expect(f.rows).toEqual([{ user_id: 'admin-1', kind: 'shopNews', sent_on: '2026-12-07' }]);
+  });
+  it('기록이 안 돼도 오류를 던지지 않는다 (카톡은 이미 감)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await recordAdminSend(fake(async () => ({ error: { message: 'permission denied' } })).db, 'admin-1', 'lawWatch', '2026-12-07')).toBe(false);
+    expect(await recordAdminSend(fake(() => Promise.reject(new Error('network'))).db, 'admin-1', 'lawWatch', '2026-12-07')).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
   });
 });

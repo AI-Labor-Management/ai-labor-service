@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 마세요. 원본: supabase/functions/cron-daily/handler.ts (npm run build:functions)
-// sha256:31680c3a27ac
+// sha256:1be62be02fb9
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -7296,6 +7296,16 @@ function memoTemplate(text, siteUrl, path) {
   return { object_type: "text", text: text.slice(0, 200), link: { web_url: url, mobile_web_url: url }, button_title: "사람샘각에서 보기" };
 }
 var tokenErrorCode = (error) => error === "invalid_grant" ? "TOKEN_EXPIRED" : "TOKEN_FAILED";
+async function recordAdminSend(db, userId, kind, on) {
+  try {
+    const { error } = await db.from("admin_kakao_log").insert({ user_id: userId, kind, sent_on: on });
+    if (!error) return true;
+    console.warn("[kakao] 관리자 카톡 기록 실패", error.message);
+  } catch (e) {
+    console.warn("[kakao] 관리자 카톡 기록 실패", e instanceof Error ? e.message : e);
+  }
+  return false;
+}
 
 // supabase/functions/_shared/kakao.ts
 var SITE_URL = (Deno.env.get("SITE_URL") ?? "https://saram.dreamhelixion.com").replace(/\/$/, "");
@@ -7804,6 +7814,7 @@ async function runLawWatch(db, trigger) {
         try {
           await sendMemo(db, l.user_id, alertText(fresh), "/admin");
           notified++;
+          await recordAdminSend(db, l.user_id, "lawWatch", today);
         } catch (e) {
           if (e instanceof KakaoError && e.code === "TOKEN_EXPIRED") await recordResult(db, l.user_id, today, e);
         }
@@ -7860,6 +7871,7 @@ async function alertPendingShopNews(db, today) {
     try {
       await sendMemo(db, l.user_id, text, "/admin");
       notified++;
+      await recordAdminSend(db, l.user_id, "shopNews", today);
     } catch (e) {
       if (e instanceof KakaoError && e.code === "TOKEN_EXPIRED") await recordResult(db, l.user_id, today, e);
     }

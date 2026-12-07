@@ -54,6 +54,28 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_kakao_log: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          sent_on: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          sent_on: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          sent_on?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admins: {
         Row: {
           created_at: string
